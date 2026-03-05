@@ -169,22 +169,58 @@ export default function DeploymentsPage() {
                 })}
             </div>
 
-            <div className="mt-12 bg-blue-600 rounded-3xl p-8 text-white relative overflow-hidden shadow-2xl shadow-blue-200">
+            <div className="mt-12 bg-white rounded-3xl p-8 border border-blue-100 shadow-xl shadow-blue-50 relative overflow-hidden">
                 <div className="relative z-10 flex flex-col md:flex-row items-center justify-between">
-                    <div className="text-center md:text-left mb-6 md:mb-0">
+                    <div className="text-center md:text-left mb-6 md:mb-0 max-w-lg">
                         <div className="flex items-center justify-center md:justify-start mb-2">
-                            <Clock className="h-5 w-5 mr-2 text-blue-200" />
-                            <span className="text-xs font-bold uppercase tracking-widest text-blue-100">Coming Soon</span>
+                            <Globe className="h-5 w-5 mr-2 text-blue-600" />
+                            <span className="text-xs font-bold uppercase tracking-widest text-blue-600">Client Connection Links</span>
                         </div>
-                        <h2 className="text-3xl font-black mb-2">Client Connection Links</h2>
-                        <p className="text-blue-100 font-medium">Generate secure, 48-hour access links for your clients to view their agents.</p>
+                        <h2 className="text-2xl font-black mb-2 text-gray-900">Generate Deployment Link</h2>
+                        <p className="text-gray-500 font-medium text-sm">Create a secure, 48-hour access link for your clients to connect their own WhatsApp or Messenger accounts to their Agent.</p>
                     </div>
-                    <button className="px-8 py-4 bg-white text-blue-600 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-blue-50 transition-all flex items-center shadow-lg">
-                        Learn More <ChevronRight className="ml-2 h-4 w-4" />
-                    </button>
+
+                    <div className="w-full md:w-auto flex flex-col items-end">
+                        <select
+                            className="mb-4 w-full md:w-64 rounded-xl border-gray-200 text-sm focus:ring-blue-500 focus:border-blue-500 py-3"
+                            onChange={(e) => {
+                                // Logic to generate link via /api/deployment-links
+                                const agentId = e.target.value;
+                                if (!agentId) return;
+
+                                fetch("/api/deployment-links", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ agentId })
+                                })
+                                    .then(res => res.json())
+                                    .then(data => {
+                                        if (data.url) {
+                                            navigator.clipboard.writeText(data.url)
+                                            setCopied('link-gen')
+                                            setTimeout(() => setCopied(null), 3000)
+                                        }
+                                    })
+                                // Reset select securely
+                                e.target.value = "";
+                            }}
+                        >
+                            <option value="">Select Agent to Generate Link...</option>
+                            {/* We need to fetch agents, but for now we extract from channels array uniquely */}
+                            {Array.from(new Set(channels.map(c => c.agentId))).map(agentId => {
+                                const agentName = channels.find(c => c.agentId === agentId)?.agent.name
+                                return <option key={agentId} value={agentId}>{agentName}</option>
+                            })}
+                        </select>
+
+                        {copied === 'link-gen' && (
+                            <div className="text-xs font-bold text-green-600 flex items-center bg-green-50 px-3 py-1.5 rounded-lg border border-green-100 animate-in fade-in">
+                                <CheckCircle2 className="h-4 w-4 mr-1.5" />
+                                Link Copied to Clipboard!
+                            </div>
+                        )}
+                    </div>
                 </div>
-                <div className="absolute -right-20 -bottom-20 h-64 w-64 bg-blue-500 rounded-full opacity-20 blur-3xl"></div>
-                <div className="absolute -left-20 -top-20 h-64 w-64 bg-blue-700 rounded-full opacity-20 blur-3xl"></div>
             </div>
 
             <ChannelConfigModal
